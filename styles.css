@@ -142,3 +142,30 @@ dialog::backdrop { background: #09261bb8; backdrop-filter: blur(3px); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+.dripper { width: 80px; height: 56px; color: var(--forest); }
+#ratingForm { max-width: 27rem; margin: 10px auto 0; text-align: left; }
+#ratingForm fieldset { margin: 0 0 18px; padding: 0; border: 0; text-align: center; min-width: 0; }
+#ratingForm legend { width: 100%; font-weight: 750; }
+.stars { display: flex; margin: 8px auto; width: min(100%, 280px); }
+.star { position: relative; flex: 1; display: flex; align-items: center; justify-content: center; min-height: 48px; }
+.star::before { content: '★'; font: clamp(2rem, 10vw, 3rem)/1 Georgia, serif; background: linear-gradient(to right, var(--forest) var(--fill), #fffefa var(--fill)); background-clip: text; color: transparent; -webkit-text-stroke: 1px var(--forest); }
+.star input { appearance: none; position: absolute; left: 0; width: 50%; height: 100%; margin: 0; cursor: pointer; }
+.star input:only-child { width: 100%; }
+.star input + input { left: 50%; }
+.star input:focus-visible { outline: 2px solid var(--gold); }
+#scoreLabel { display: block; font-size: .88rem; min-height: 2.4em; }
+#ratingForm label { font-size: .9rem; font-weight: 650; }
+#tastingNote { width: 100%; margin: 6px 0 12px; padding: 10px; border: 1px solid #91a99a; border-radius: 8px; resize: vertical; }
+#saveRating { width: 100%; }
+.results { max-width: 620px; text-align: center; }
+.results h2 { margin: 1.25em 0 .35em; font: 500 clamp(1.5rem, 4vw, 2rem) Georgia, serif; }
+.results p { margin: .5em 0 1em; }
+.breakdown { width: 100%; border-spacing: 0 .35rem; }
+.breakdown th { text-align: left; }
+.breakdown td:nth-child(2) { width: 100%; padding: 0 12px; }
+.breakdown td:last-child, .breakdown th:last-child { text-align: right; }
+.breakdown th { white-space: nowrap; }
+.bar { display: block; height: .85em; background: var(--forest); }
+#favourites { padding: 0; margin: 0 0 1.5rem; }
+#favourites li { display: grid; grid-template-columns: 4.6rem 1fr auto; align-items: center; gap: .65rem; padding: .7rem 0; border-bottom: 1px solid #cad6cb; text-align: left; }
+#favourites li span:first-child { background: var(--forest); color: white; border-radius: 5px; padding: .25em; text-align: center; }

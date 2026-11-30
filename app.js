@@ -53,12 +53,24 @@
   function readSaved(key) {
     try { return JSON.parse(localStorage.getItem(key)); } catch (_) { return null; }
   }
+  const scores = Array.from({length: 9}, (_, index) => 1 + index / 2);
+  function readRatings(value, opened) {
+    const ratings = {};
+    for (const day of opened) {
+      const entry = value?.[day];
+      if (scores.includes(entry?.score) && typeof entry.note === 'string') {
+        ratings[day] = {score: entry.score, note: entry.note};
+      }
+    }
+    return ratings;
+  }
+  function restoreState(saved, assignments) {
+    const opened = validOpened(saved?.opened) || [];
+    return {assignments, opened, ratings: readRatings(saved?.ratings, opened)};
+  }
   function productionState() {
     const saved = readSaved(PRODUCTION_KEY);
-    return {
-      assignments: validAssignments(saved?.assignments) ? [...saved.assignments] : [...FIXED_ASSIGNMENTS],
-      opened: validOpened(saved?.opened) || []
-    };
+    return restoreState(saved, validAssignments(saved?.assignments) ? [...saved.assignments] : [...FIXED_ASSIGNMENTS]);
   }
   // A test coffee must NEVER be behind the same numbered door as its production counterpart.
   function differsAtEveryDoor(testOrder, realOrder) {
@@ -89,10 +101,10 @@
     const realOrder = productionState().assignments;
     const saved = readSaved(TEST_KEY);
     if (differsAtEveryDoor(saved?.assignments, realOrder)) {
-      return { assignments: [...saved.assignments], opened: validOpened(saved?.opened) || [] };
+      return restoreState(saved, [...saved.assignments]);
     }
     // Existing test installs with matching production doors are discarded safely.
-    return { assignments: randomDerangement(realOrder), opened: [] };
+    return { assignments: randomDerangement(realOrder), opened: [], ratings: {} };
   }
   let state = loadState();
   function saveState() {
@@ -160,6 +172,11 @@
       button.title = isOpen ? `View revealed coffee for ${day} December`
         : locked ? `Unlocks ${niceDate(day)}` : `Open ${day} December`;
     }
+    $('resultsBtn').hidden = !state.ratings[TOTAL];
+    if (!$('resultsPage').hidden) {
+      if (state.ratings[TOTAL]) renderResults();
+      else { $('resultsPage').hidden = true; $('calendarPage').hidden = false; }
+    }
     $('progress').textContent = `${state.opened.length} / 25 opened`;
     if (!TEST_MODE) {
       $('shuffleBtn').disabled = !canShuffleReal();
@@ -178,12 +195,100 @@
         : `Doors 1–${unlocked.length} are available to open.`;
     }
   }
-  function revealCoffee(day, alreadyOpened) {
-    $('revealDay').textContent = `December ${day}`;
+  let activeDay;
+  const scoreText = score => Number.isInteger(score) ? String(score) : Math.floor(score) + '½';
+  const anchors = ['I didn’t enjoy it', 'I’d drink it again', 'I’d happily have another cup', 'I’d buy a bag', 'One of my best this year'];
+  function drawStars(score) {
+    const stars = $('stars');
+    [...stars.children].forEach((star, i) => {
+      star.style.setProperty('--fill', Math.min(1, Math.max(0, score - i)) * 100 + '%');
+    });
+    $('saveRating').disabled = !score;
+    const description = !score ? 'Tap a star or half-star to rate' : Number.isInteger(score)
+      ? anchors[score - 1] : 'Between “' + anchors[Math.floor(score) - 1] + '” and “' + anchors[Math.floor(score)] + '”';
+    $('scoreLabel').textContent = score ? scoreText(score) + ' / 5 · ' + description : description;
+  }
+  for (let whole = 1; whole <= 5; whole++) {
+    const star = document.createElement('span');
+    star.className = 'star';
+    for (const score of scores.filter(score => Math.ceil(score) === whole)) {
+      const input = document.createElement('input');
+      input.type = 'radio';
+      input.name = 'score';
+      input.value = score;
+      input.setAttribute('aria-label', scoreText(score) + ' stars');
+      input.addEventListener('change', () => drawStars(score));
+      star.append(input);
+    }
+    $('stars').append(star);
+  }
+  function renderResults() {
+    const days = state.opened.filter(day => state.ratings[day]);
+    const count = days.length;
+    $('ratedCount').textContent = count + (count === 1 ? ' coffee rated' : ' coffees rated');
+    const counts = scores.map(score => days.filter(day => state.ratings[day].score === score).length);
+    $('distribution').replaceChildren();
+    const highestCount = Math.max(...counts);
+    for (let i = scores.length - 1; i >= 0; --i) {
+      const row = $('distribution').insertRow();
+      const header = document.createElement('th');
+      header.scope = 'row';
+      header.textContent = scoreText(scores[i]) + ' ★';
+      row.append(header);
+      const bar = document.createElement('span');
+      bar.className = 'bar';
+      bar.style.width = 100 * counts[i] / highestCount + '%';
+      row.insertCell().append(bar);
+      row.insertCell().textContent = counts[i];
+    }
+    const topScore = Math.max(...days.map(day => state.ratings[day].score));
+    const favourites = days.filter(day => state.ratings[day].score === topScore);
+    $('topSummary').textContent = (favourites.length === 1 ? '1 coffee at ' : favourites.length + ' coffees tied at ') + scoreText(topScore) + (topScore === 1 ? ' star' : ' stars');
+    $('favourites').replaceChildren();
+    for (const day of favourites) {
+      const item = document.createElement('li');
+      for (const text of ['Day ' + day, state.assignments[day - 1], scoreText(topScore) + ' ★']) {
+        const span = document.createElement('span');
+        span.textContent = text;
+        item.append(span);
+      }
+      $('favourites').append(item);
+    }
+  }
+  function showResults() {
+    renderResults();
+    $('calendarPage').hidden = true;
+    $('resultsPage').hidden = false;
+    $('resultsTitle').focus();
+    window.scrollTo(0, 0);
+  }
+  $('resultsBtn').addEventListener('click', showResults);
+  $('backBtn').addEventListener('click', () => {
+    $('resultsPage').hidden = true;
+    $('calendarPage').hidden = false;
+    $('resultsBtn').focus();
+  });
+  $('ratingForm').addEventListener('submit', event => {
+    event.preventDefault();
+    const score = Number(new FormData(event.target).get('score'));
+    if (!state.opened.includes(activeDay) || !scores.includes(score) ||
+        state.assignments[activeDay - 1] !== $('revealTitle').textContent) return;
+    state.ratings[activeDay] = {score, note: $('tastingNote').value.trim()};
+    const saved = saveState();
+    $('revealDialog').close();
+    render();
+    if (activeDay === TOTAL) showResults();
+    else if (saved) showToast('Rating saved.');
+  });
+  function revealCoffee(day) {
+    if (!state.opened.includes(day)) return;
+    activeDay = day;
+    $('revealDay').textContent = 'Day ' + day;
     $('revealTitle').textContent = state.assignments[day - 1];
-    $('revealHint').textContent = alreadyOpened
-      ? 'You can revisit this coffee at any time.'
-      : 'This door is now open and will stay open.';
+    const rating = state.ratings[day];
+    for (const input of $('stars').querySelectorAll('input')) input.checked = Number(input.value) === rating?.score;
+    $('tastingNote').value = rating?.note || '';
+    drawStars(rating?.score || 0);
     $('revealDialog').showModal();
   }
   function openDoor(day) {
@@ -196,7 +301,7 @@
       return;
     }
     const alreadyOpened = state.opened.includes(day);
-    if (alreadyOpened) { revealCoffee(day, true); return; }
+    if (alreadyOpened) { revealCoffee(day); return; }
 
     state.opened = [...state.opened, day].sort((a, b) => a - b);
     saveState();
@@ -207,7 +312,7 @@
     const show = () => {
       button.classList.remove('opening');
       pendingReveal = false;
-      revealCoffee(day, false);
+      revealCoffee(day);
     };
     if (reduceMotion.matches) show();
     else setTimeout(show, 920);
@@ -219,8 +324,8 @@
     d.addEventListener('click', e => { if (e.target === d) d.close(); }));
 
   $('backupBtn').addEventListener('click', () => {
-    const data = { app: 'V60 Advent Calendar', version: 3, year: YEAR, calendarId: CALENDAR_ID,
-      mode: TEST_MODE ? 'test' : 'production', assignments: state.assignments, opened: state.opened };
+    const data = { app: 'V60 Advent Calendar', version: 4, year: YEAR, calendarId: CALENDAR_ID,
+      mode: TEST_MODE ? 'test' : 'production', assignments: state.assignments, opened: state.opened, ratings: state.ratings };
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
     const a = document.createElement('a');
     a.href = url;
@@ -249,8 +354,8 @@
           JSON.stringify(data.assignments) !== JSON.stringify(state.assignments)) {
         // Importing a previously committed calendar is permitted; it immediately becomes fixed.
       }
-      if (!confirm('Replace this calendar with the saved assignments and opened-door progress?')) return;
-      state = { assignments: [...data.assignments], opened: restored };
+      if (!confirm('Replace this calendar with the saved assignments and progress, including ratings?')) return;
+      state = restoreState(data, [...data.assignments]);
       saveState();
       render();
       showToast('Backup restored.');
@@ -270,19 +375,20 @@
   $('shuffleBtn').addEventListener('click', () => {
     if (!TEST_MODE && !canShuffleReal()) { showToast('Coffee order is fixed after opening door 1.'); return; }
     const explanation = TEST_MODE
-      ? 'Reshuffle the test coffees and close all TEST doors? Each test door will contain a different coffee from the real calendar.'
-      : 'Reshuffle the real coffee order and close all doors? This will be unavailable after door 1 is opened.';
+      ? 'Reshuffle the test coffees and clear test doors and ratings? Each test door will contain a different coffee from the real calendar.'
+      : 'Reshuffle the real coffee order and clear all doors and ratings? This will be unavailable after door 1 is opened.';
     if (!confirm(explanation)) return;
     if (!TEST_MODE && !canShuffleReal()) return;
-    state = { assignments: shuffleAssignments(), opened: [] };
+    state = { assignments: shuffleAssignments(), opened: [], ratings: {} };
     saveState();
     render();
     showToast(TEST_MODE ? 'Test coffees reshuffled. No test door matches the real one.' : 'Coffee order reshuffled. All doors are closed.');
   });
   if (TEST_MODE) {
     $('resetTestBtn').addEventListener('click', () => {
-      if (!confirm('Close all TEST doors? The real calendar is unaffected.')) return;
+      if (!confirm('Close all TEST doors and clear their ratings? The real calendar is unaffected.')) return;
       state.opened = [];
+      state.ratings = {};
       saveState();
       render();
       showToast('All test doors are closed.');
@@ -310,7 +416,7 @@
   setInterval(render, 60_000);
   function refreshSafely() {
     if (TEST_MODE && !differsAtEveryDoor(state.assignments, productionState().assignments)) {
-      state = { assignments: randomDerangement(productionState().assignments), opened: [] };
+      state = { assignments: randomDerangement(productionState().assignments), opened: [], ratings: {} };
       saveState();
     }
     render();
