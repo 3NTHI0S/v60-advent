@@ -181,18 +181,6 @@
     if (!TEST_MODE) {
       $('shuffleBtn').disabled = !canShuffleReal();
       $('shuffleBtn').title = canShuffleReal() ? 'Shuffle the coffees before opening door 1' : 'Coffee order is fixed because door 1 has been opened';
-      $('shuffleHelp').textContent = canShuffleReal()
-        ? 'You can shuffle your coffees until you open door 1 on 1 December.'
-        : 'Coffee order fixed: door 1 has been opened.';
-    }
-    if (TEST_MODE) {
-      $('unlockStatus').textContent = 'Testing: all 25 doors are unlocked, whatever the date.';
-    } else {
-      const unlocked = Array.from({length: TOTAL}, (_, i) => i + 1).filter(isUnlocked);
-      $('unlockStatus').textContent = unlocked.length === 0
-        ? 'The first door unlocks on 1 December 2026.'
-        : unlocked.length === TOTAL ? 'All 25 doors are unlocked.'
-        : `Doors 1–${unlocked.length} are available to open.`;
     }
   }
   let activeDay;
@@ -280,8 +268,31 @@
     if (activeDay === TOTAL) showResults();
     else if (saved) showToast('Rating saved.');
   });
+  function updateDialogNav(dialog, day) {
+    const prev = dialog.querySelector('[data-nav="-1"]');
+    const next = dialog.querySelector('[data-nav="1"]');
+    if (prev) {
+      prev.disabled = day <= 1;
+      prev.setAttribute('aria-label', day > 1 ? `Previous day (Day ${day - 1})` : 'Previous day');
+    }
+    if (next) {
+      next.disabled = day >= TOTAL;
+      next.setAttribute('aria-label', day < TOTAL ? `Next day (Day ${day + 1})` : 'Next day');
+    }
+  }
+  function showLocked(day) {
+    activeDay = day;
+    $('lockedDay').textContent = 'Day ' + day;
+    $('lockedTitle').textContent = `Door ${day} is still locked`;
+    $('lockedMessage').textContent = `Come back on ${niceDate(day)} to discover which coffee is behind this door.`;
+    updateDialogNav($('lockedDialog'), day);
+    const switched = !$('lockedDialog').open;
+    if ($('revealDialog').open) $('revealDialog').close();
+    if (switched) $('lockedDialog').showModal();
+    return switched;
+  }
   function revealCoffee(day) {
-    if (!state.opened.includes(day)) return;
+    if (!state.opened.includes(day)) return false;
     activeDay = day;
     $('revealDay').textContent = 'Day ' + day;
     $('revealTitle').textContent = state.assignments[day - 1];
@@ -289,15 +300,40 @@
     for (const input of $('stars').querySelectorAll('input')) input.checked = Number(input.value) === rating?.score;
     $('tastingNote').value = rating?.note || '';
     drawStars(rating?.score || 0);
-    $('revealDialog').showModal();
+    updateDialogNav($('revealDialog'), day);
+    const switched = !$('revealDialog').open;
+    if ($('lockedDialog').open) $('lockedDialog').close();
+    if (switched) $('revealDialog').showModal();
+    return switched;
+  }
+  function navigateDay(delta, sourceBtn = null) {
+    if (pendingReveal || !Number.isInteger(activeDay)) return;
+    const target = activeDay + delta;
+    if (target < 1 || target > TOTAL) return;
+    let targetDialog;
+    let switched;
+    if (!state.opened.includes(target) && !isUnlocked(target)) {
+      targetDialog = $('lockedDialog');
+      switched = showLocked(target);
+    } else {
+      if (!state.opened.includes(target)) {
+        state.opened = [...state.opened, target].sort((a, b) => a - b);
+        saveState();
+        render();
+      }
+      targetDialog = $('revealDialog');
+      switched = revealCoffee(target);
+    }
+    if (switched && sourceBtn) {
+      const matching = targetDialog.querySelector(`[data-nav="${delta}"]`);
+      if (matching && !matching.disabled) matching.focus();
+    }
   }
   function openDoor(day) {
     if (pendingReveal) return;
     // Check the date on every click, including tabs that were left open overnight.
     if (!state.opened.includes(day) && !isUnlocked(day)) {
-      $('lockedTitle').textContent = `Door ${day} is still locked`;
-      $('lockedMessage').textContent = `Come back on ${niceDate(day)} to discover which coffee is behind this door.`;
-      $('lockedDialog').showModal();
+      showLocked(day);
       return;
     }
     const alreadyOpened = state.opened.includes(day);
@@ -320,10 +356,40 @@
 
   document.querySelectorAll('[data-close]').forEach(el =>
     el.addEventListener('click', () => $(el.dataset.close).close()));
+  document.querySelectorAll('[data-nav]').forEach(el =>
+    el.addEventListener('click', () => navigateDay(Number(el.dataset.nav), el)));
   document.querySelectorAll('dialog').forEach(d =>
     d.addEventListener('click', e => { if (e.target === d) d.close(); }));
+  document.addEventListener('keydown', e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (!$('revealDialog').open && !$('lockedDialog').open) return;
+    if (e.target instanceof HTMLElement && e.target.closest('textarea, input')) return;
+    if (e.key === 'ArrowLeft') { e.preventDefault(); navigateDay(-1); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); navigateDay(1); }
+  });
+
+  function closeMenu() {
+    $('menuDropdown').hidden = true;
+    $('menuBtn').setAttribute('aria-expanded', 'false');
+  }
+  $('menuBtn').addEventListener('click', event => {
+    event.stopPropagation();
+    const open = $('menuDropdown').hidden;
+    $('menuDropdown').hidden = !open;
+    $('menuBtn').setAttribute('aria-expanded', String(open));
+  });
+  document.addEventListener('click', event => {
+    if (!$('menuDropdown').hidden && !(event.target instanceof Element && event.target.closest('.menu-wrap'))) closeMenu();
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !$('menuDropdown').hidden) {
+      closeMenu();
+      $('menuBtn').focus();
+    }
+  });
 
   $('backupBtn').addEventListener('click', () => {
+    closeMenu();
     const data = { app: 'V60 Advent Calendar', version: 4, year: YEAR, calendarId: CALENDAR_ID,
       mode: TEST_MODE ? 'test' : 'production', assignments: state.assignments, opened: state.opened, ratings: state.ratings };
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
@@ -335,7 +401,7 @@
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1500);
   });
-  $('importBtn').addEventListener('click', () => $('backupFile').click());
+  $('importBtn').addEventListener('click', () => { closeMenu(); $('backupFile').click(); });
   $('backupFile').addEventListener('change', async event => {
     const file = event.target.files[0];
     if (!file) return;
@@ -369,10 +435,9 @@
   if (TEST_MODE) {
     $('testBanner').hidden = false;
     document.title = 'TEST · ' + document.title;
-  } else {
-    $('shuffleHelp').hidden = false;
   }
   $('shuffleBtn').addEventListener('click', () => {
+    closeMenu();
     if (!TEST_MODE && !canShuffleReal()) { showToast('Coffee order is fixed after opening door 1.'); return; }
     const explanation = TEST_MODE
       ? 'Reshuffle the test coffees and clear test doors and ratings? Each test door will contain a different coffee from the real calendar.'

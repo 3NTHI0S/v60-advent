@@ -16,57 +16,61 @@
   <script src="./app.js" defer></script>
 </head>
 <body>
-<main id="calendarPage" class="page">
-  <header class="header">
-    <div class="heading">
+<main id="calendarPage" class="page calendar-page">
+  <nav class="controls" aria-label="Calendar controls">
+    <span id="progress" class="progress" aria-live="polite">0 / 25 opened</span>
+    <button type="button" id="resultsBtn" class="action primary" hidden>View results</button>
+    <button type="button" id="installBtn" class="action primary" hidden>Install app</button>
+    <div class="menu-wrap">
+      <button type="button" id="menuBtn" class="action menu-btn" aria-label="Menu" aria-expanded="false" aria-controls="menuDropdown" aria-haspopup="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+          <line x1="4" y1="7" x2="20" y2="7"/>
+          <line x1="4" y1="12" x2="20" y2="12"/>
+          <line x1="4" y1="17" x2="20" y2="17"/>
+        </svg>
+      </button>
+      <div id="menuDropdown" class="menu-dropdown" role="menu" hidden>
+        <button type="button" id="shuffleBtn" class="menu-item gold" role="menuitem">Shuffle coffees</button>
+        <button type="button" id="backupBtn" class="menu-item" role="menuitem">Export backup</button>
+        <button type="button" id="importBtn" class="menu-item quiet" role="menuitem">Import backup</button>
+      </div>
+    </div>
+  </nav>
+
+  <div class="calendar-stage">
+    <header class="heading">
       <p class="kicker">The coffee countdown · 2026</p>
       <h1>25 days of coffee</h1>
-      <p class="subtitle">A new brew behind every door · 1–25 December 2026</p>
-    </div>
-    <nav class="controls" aria-label="Calendar controls">
-      <span id="progress" class="progress" aria-live="polite">0 / 25 opened</span>
-      <button type="button" id="resultsBtn" class="action primary" hidden>View results</button>
-      <button type="button" id="installBtn" class="action primary" hidden>Install app</button>
-      <button type="button" id="shuffleBtn" class="action gold">Shuffle coffees</button>
-      <button type="button" id="backupBtn" class="action">Export backup</button>
-      <button type="button" id="importBtn" class="action quiet">Import backup</button>
-    </nav>
-  </header>
+    </header>
 
-  <section id="testBanner" class="test-banner" aria-label="Test mode settings" hidden>
-    <div>
-      <strong>Test mode</strong>
-      <p>All doors are unlocked. Each test door contains a different coffee from the same numbered real door. Test progress is separate.</p>
-    </div>
-    <div class="test-actions">
-      <button type="button" id="resetTestBtn" class="action">Close all test doors</button>
-      <a class="exit-link" href="./index.html">Exit test mode</a>
-    </div>
-  </section>
-
-  <p id="shuffleHelp" class="shuffle-help" hidden></p>
-  <div class="calendar-wrap">
-    <section class="calendar" aria-label="Green V60 Advent calendar, doors 1 to 25">
-      <svg class="v60" viewBox="0 0 1200 850" aria-hidden="true" preserveAspectRatio="xMidYMid meet">
-        <path class="handle" d="M1009 179 C1121 136 1190 182 1183 275 C1171 407 1073 490 904 522 L882 454 C1018 419 1109 350 1127 271 C1140 219 1105 207 1043 231 Z"/>
-        <path class="body" d="M128 81 Q600 -13 1072 81 Q1094 89 1080 118 L846 688 Q826 734 846 750 L929 769 Q947 787 917 795 L286 795 Q255 784 280 769 L357 750 Q378 730 356 685 L118 120 Q103 91 128 81 Z"/>
-        <path class="edge" d="M146 89 Q600 9 1055 89"/>
-        <ellipse class="base" cx="600" cy="796" rx="392" ry="39"/>
-      </svg>
-      <div id="row1" class="door-row row1"></div>
-      <div id="row2" class="door-row row2"></div>
-      <div id="row3" class="door-row row3"></div>
-      <div id="row4" class="door-row row4"></div>
-      <div id="row5" class="door-row row5"></div>
-      <div id="row6" class="door-row row6"></div>
+    <section id="testBanner" class="test-banner" aria-label="Test mode settings" hidden>
+      <div>
+        <strong>Test mode</strong>
+        <p>All doors are unlocked. Each test door contains a different coffee from the same numbered real door. Test progress is separate.</p>
+      </div>
+      <div class="test-actions">
+        <button type="button" id="resetTestBtn" class="action">Close all test doors</button>
+        <a class="exit-link" href="./index.html">Exit test mode</a>
+      </div>
     </section>
+
+    <div class="calendar-wrap">
+      <section class="calendar" aria-label="Green V60 Advent calendar, doors 1 to 25">
+        <svg class="v60" viewBox="0 0 1200 850" aria-hidden="true" preserveAspectRatio="xMidYMid meet">
+          <path class="handle" d="M1009 179 C1121 136 1190 182 1183 275 C1171 407 1073 490 904 522 L882 454 C1018 419 1109 350 1127 271 C1140 219 1105 207 1043 231 Z"/>
+          <path class="body" d="M128 81 Q600 -13 1072 81 Q1094 89 1080 118 L846 688 Q826 734 846 750 L929 769 Q947 787 917 795 L286 795 Q255 784 280 769 L357 750 Q378 730 356 685 L118 120 Q103 91 128 81 Z"/>
+          <path class="edge" d="M146 89 Q600 9 1055 89"/>
+          <ellipse class="base" cx="600" cy="796" rx="392" ry="39"/>
+        </svg>
+        <div id="row1" class="door-row row1"></div>
+        <div id="row2" class="door-row row2"></div>
+        <div id="row3" class="door-row row3"></div>
+        <div id="row4" class="door-row row4"></div>
+        <div id="row5" class="door-row row5"></div>
+        <div id="row6" class="door-row row6"></div>
+      </section>
+    </div>
   </div>
-  <div class="meta">
-    <span id="unlockStatus" aria-live="polite">Door 1 unlocks on 1 December 2026.</span>
-    <span>25 surprise coffees. Your opened doors stay open.</span>
-  </div>
-  <p class="fineprint">Dates use your device's local time. You can open previous days late and revisit any coffee. Progress is saved in this browser, including when offline after the app is installed. Export a backup before clearing browser data or changing devices.</p>
-  <p class="fineprint install-hint">To install on Android, open the hosted website in Chrome and choose <strong>Add to Home screen</strong> or <strong>Install app</strong> from Chrome's menu.</p>
 </main>
 
 <main id="resultsPage" class="page results" hidden>
@@ -81,11 +85,21 @@
 </main>
 
 <dialog id="lockedDialog" aria-labelledby="lockedTitle">
-  <div class="modal-inner">
-    <div class="modal-top">
-      <div><p class="kicker">Not just yet</p><h2 id="lockedTitle">This door is still locked</h2></div>
+  <div class="modal-inner locked-modal">
+    <div class="modal-top right">
       <button type="button" class="close" aria-label="Close message" data-close="lockedDialog">×</button>
     </div>
+    <div class="day-nav">
+      <button type="button" class="nav-arrow" data-nav="-1" aria-label="Previous day">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <span id="lockedDay" class="day">Day 1</span>
+      <button type="button" class="nav-arrow" data-nav="1" aria-label="Next day">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+      </button>
+    </div>
+    <p class="kicker">Not just yet</p>
+    <h2 id="lockedTitle">This door is still locked</h2>
     <p id="lockedMessage" class="helper"></p>
     <button type="button" class="action primary" data-close="lockedDialog">Back to calendar</button>
   </div>
@@ -93,8 +107,18 @@
 
 <dialog id="revealDialog" aria-labelledby="revealTitle">
   <div class="reveal">
-    <div class="modal-top right"><button type="button" class="close" aria-label="Close reveal" data-close="revealDialog">×</button></div>
-    <span id="revealDay" class="day">December 1</span>
+    <div class="modal-top right">
+      <button type="button" class="close" aria-label="Close reveal" data-close="revealDialog">×</button>
+    </div>
+    <div class="day-nav">
+      <button type="button" class="nav-arrow" data-nav="-1" aria-label="Previous day">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <span id="revealDay" class="day">Day 1</span>
+      <button type="button" class="nav-arrow" data-nav="1" aria-label="Next day">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+      </button>
+    </div>
     <h2 id="revealTitle"></h2>
     <svg class="dripper" viewBox="0 0 100 70" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"><ellipse cx="45" cy="10" rx="34" ry="6"/><path d="M11 10l22 44h23l23-44m-7 15c23-9 19 10-9 18M31 56l-8 5q21 7 45 0l-10-5M24 17l14 30m2-29 4 30m15-30-9 30"/></g></svg>
     <form id="ratingForm">
